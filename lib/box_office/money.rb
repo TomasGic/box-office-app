@@ -3,23 +3,32 @@
 module BoxOffice
   # a small value object that keeps the ticket price amount in integer cents
   class Money
+    CURRENCY_SYMBOLS = {
+      EUR: '€',
+      USD: '$',
+      GBP: '£'
+    }.freeze
+
+    include Comparable
+
     attr_reader :cents, :currency
 
     def initialize(cents:, currency:)
       raise ArgumentError, 'Cents amount has to be an integer' unless cents.is_a?(Integer)
+      raise ArgumentError, 'Currency cannot be empty or nil' if currency.nil? || currency.strip.empty?
 
       @cents = cents
       @currency = currency
     end
 
     def +(other)
-      check_currencies(other)
+      check_currencies_match(other)
       new_cents = cents + other.cents
       self.class.new(cents: new_cents, currency: currency)
     end
 
     def -(other)
-      check_currencies(other)
+      check_currencies_match(other)
       new_cents = cents - other.cents
       self.class.new(cents: new_cents, currency: currency)
     end
@@ -37,9 +46,40 @@ module BoxOffice
       [self, other]
     end
 
+    def percent_off(percent)
+      unless percent.is_a?(Integer) && percent <= 100 && percent >= 1
+        raise ArgumentError,
+              'percent should be an integer between 1 and 100 inclusive.'
+      end
+
+      new_cents = (Rational(cents) * (1 - Rational(percent, 100))).round
+      self.class.new(cents: new_cents, currency: currency)
+    end
+
+    def <=>(other)
+      unless other.instance_of?(self.class)
+        raise ArgumentError,
+              "cannot compare instance of #{self.class} with instance of #{other.class}"
+      end
+
+      check_currencies_match(other)
+
+      cents <=> other.cents
+    end
+
+    def zero?
+      cents.zero?
+    end
+
+    def to_s
+      currency_symbol = CURRENCY_SYMBOLS[currency.to_sym]
+      whole, remainder = cents.abs.divmod(100)
+      "#{currency_symbol}#{whole}.#{format('%02d', remainder)}"
+    end
+
     private
 
-    def check_currencies(other)
+    def check_currencies_match(other)
       raise CurrencyMismatchError unless currency == other.currency
     end
   end
