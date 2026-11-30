@@ -41,6 +41,11 @@ RSpec.describe BoxOffice::Money do
     it 'raises error when adding two money objects with different currencies' do
       expect { money_eur + money_usd }.to raise_error(BoxOffice::CurrencyMismatchError)
     end
+
+    it 'raises error when adding money object with an instance of different class' do
+      not_money = 'not_money'
+      expect { money_eur + not_money }.to raise_error(ArgumentError, /Cannot perform addition/)
+    end
   end
 
   describe '#-' do
