@@ -60,6 +60,8 @@ module BoxOffice
               'Percent should be an integer between 1 and 100 inclusive.'
       end
 
+      # Ruby's Rational#round method rounds half away from zero, which is half up here because cents are never negative
+      # For example 2000.5 cents becomes 2001.
       new_cents = (Rational(cents) * (1 - Rational(percent, 100))).round
       self.class.new(cents: new_cents, currency: currency)
     end
