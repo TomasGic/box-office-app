@@ -15,10 +15,11 @@ module BoxOffice
 
     def initialize(cents:, currency:)
       raise ArgumentError, 'Cents amount must be an integer' unless cents.is_a?(Integer)
-      raise ArgumentError, 'Currency cannot be empty or nil' if currency.nil? || currency.strip.to_s.upcase.empty?
+      raise ArgumentError, 'Currency cannot be empty or nil' if currency.nil? || currency.strip.empty?
 
       @cents = cents
-      @currency = currency
+      @currency = currency.strip.to_s.upcase.freeze
+      freeze
     end
 
     def +(other)
