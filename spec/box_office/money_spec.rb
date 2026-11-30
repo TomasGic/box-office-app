@@ -7,7 +7,13 @@ RSpec.describe BoxOffice::Money do
   it 'rejects cents that are not an integer' do
     expect do
       described_class.new(cents: 45.50, currency: 'EUR')
-    end.to raise_error(ArgumentError, /Cents amount must be an integer/)
+    end.to raise_error(ArgumentError, /Cents amount must be a non-negative integer/)
+  end
+
+  it 'rejects negative cents amount' do
+    expect do
+      described_class.new(cents: -4500)
+    end.to raise_error(ArgumentError, /Cents amount must be a non-negative integer/)
   end
 
   it 'rejects currency that is nil' do
@@ -34,6 +40,11 @@ RSpec.describe BoxOffice::Money do
     expect do
       described_class.new(cents: 4000, currency: '')
     end.to raise_error(ArgumentError, /Currency cannot be empty or nil/)
+  end
+
+  it 'initializes with default currency EUR' do
+    money = described_class.new(cents: 4500)
+    expect(money.currency).to eq('EUR')
   end
 
   describe '#+' do
