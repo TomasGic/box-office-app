@@ -55,7 +55,7 @@ RSpec.describe BoxOffice::Money do
     end
 
     it 'raises error when adding two money objects with different currencies' do
-      expect { money_eur + money_usd }.to raise_error(BoxOffice::CurrencyMismatchError)
+      expect { money_eur + money_usd }.to raise_error(BoxOffice::CurrencyMismatchError, /Cannot add USD to EUR/)
     end
 
     it 'raises error when adding money object with an instance of different class' do
@@ -73,7 +73,7 @@ RSpec.describe BoxOffice::Money do
     end
 
     it 'raises error when subtracting a money object from another money object with a different currency' do
-      expect { money_eur - money_usd }.to raise_error(BoxOffice::CurrencyMismatchError)
+      expect { money_eur - money_usd }.to raise_error(BoxOffice::CurrencyMismatchError, /Cannot subtract USD from EUR/)
     end
   end
 
@@ -128,14 +128,16 @@ RSpec.describe BoxOffice::Money do
     end
 
     it 'raises CurrencyMismatchError when comparing money objects different currencies' do
-      expect { money_eur == money_usd }.to raise_error(BoxOffice::CurrencyMismatchError)
+      expect { money_eur == money_usd }.to raise_error(BoxOffice::CurrencyMismatchError, /Cannot compare USD with EUR/)
     end
 
-    it 'raises ArgumentError when comparing an instance of Money with an instance of other class' do
+    it 'returns false when comparing an instance of Money with an instance of other class using ==' do
       other = Class.new.new
-      expect do
-        money_eur == other
-      end.to raise_error(ArgumentError, /Cannot compare instance of BoxOffice::Money with instance of/)
+      expect(money_eur == other).to be false
+    end
+
+    it 'raises ArgumentError when ordering an instance of Money against an instance of other class using <' do
+      expect { money_eur < 5 }.to raise_error(ArgumentError, /comparison of BoxOffice::Money with 5 failed/)
     end
 
     describe '#zero?' do
