@@ -14,30 +14,37 @@ module BoxOffice
     attr_reader :cents, :currency
 
     def initialize(cents:, currency:)
-      raise ArgumentError, 'Cents amount has to be an integer' unless cents.is_a?(Integer)
-      raise ArgumentError, 'Currency cannot be empty or nil' if currency.nil? || currency.strip.empty?
+      raise ArgumentError, 'Cents amount must be an integer' unless cents.is_a?(Integer)
+      raise ArgumentError, 'Currency cannot be empty or nil' if currency.nil? || currency.strip.to_s.upcase.empty?
 
       @cents = cents
       @currency = currency
     end
 
     def +(other)
+      raise ArgumentError, "Cannot perform addition with #{other.class.name}" unless other.instance_of?(self.class)
+
       check_currencies_match(other)
       new_cents = cents + other.cents
       self.class.new(cents: new_cents, currency: currency)
     end
 
     def -(other)
+      unless other.instance_of?(self.class)
+        raise ArgumentError,
+              "cannot subtract #{other.class.name} from #{self.class.name}"
+      end
+
       check_currencies_match(other)
       new_cents = cents - other.cents
       self.class.new(cents: new_cents, currency: currency)
     end
 
     def *(other)
-      raise TypeError, "cannot multiply money by #{other.class.name}" unless other.is_a?(Integer)
+      raise ArgumentError, "Cannot multiply money by #{other.class.name}" unless other.is_a?(Integer)
 
       new_cents = cents * other
-      Money.new(cents: new_cents, currency: currency)
+      self.class.new(cents: new_cents, currency: currency)
     end
 
     def coerce(other)
@@ -49,7 +56,7 @@ module BoxOffice
     def percent_off(percent)
       unless percent.is_a?(Integer) && percent <= 100 && percent >= 1
         raise ArgumentError,
-              'percent should be an integer between 1 and 100 inclusive.'
+              'Percent should be an integer between 1 and 100 inclusive.'
       end
 
       new_cents = (Rational(cents) * (1 - Rational(percent, 100))).round
@@ -59,7 +66,7 @@ module BoxOffice
     def <=>(other)
       unless other.instance_of?(self.class)
         raise ArgumentError,
-              "cannot compare instance of #{self.class} with instance of #{other.class}"
+              "Cannot compare instance of #{self.class} with instance of #{other.class}"
       end
 
       check_currencies_match(other)
@@ -75,6 +82,16 @@ module BoxOffice
       currency_symbol = CURRENCY_SYMBOLS[currency.to_sym]
       whole, remainder = cents.abs.divmod(100)
       "#{currency_symbol}#{whole}.#{format('%02d', remainder)}"
+    end
+
+    def hash
+      [self.class, cents, currency].hash
+    end
+
+    def eql?(other)
+      return false unless other.instance_of?(self.class)
+
+      cents == other.cents && currency == other.currency
     end
 
     private
