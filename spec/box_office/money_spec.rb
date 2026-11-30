@@ -16,6 +16,11 @@ RSpec.describe BoxOffice::Money do
     end.to raise_error(ArgumentError, /Currency cannot be empty or nil/)
   end
 
+  it 'turns currency passed as lowercase into uppercase' do
+    money = described_class.new(cents: 2000, currency: 'eur')
+    expect(money.currency).to eq('EUR')
+  end
+
   it 'is frozen on initialization' do
     expect(money_eur).to be_frozen
   end
