@@ -139,57 +139,57 @@ RSpec.describe BoxOffice::Money do
     it 'raises ArgumentError when ordering an instance of Money against an instance of other class using <' do
       expect { money_eur < 5 }.to raise_error(ArgumentError, /comparison of BoxOffice::Money with 5 failed/)
     end
+  end
 
-    describe '#zero?' do
-      it 'returns true if cents attribute is 0' do
-        money = described_class.new(cents: 0, currency: 'EUR')
-        expect(money.zero?).to be true
-      end
+  describe '#zero?' do
+    it 'returns true if cents attribute is 0' do
+      money = described_class.new(cents: 0, currency: 'EUR')
+      expect(money.zero?).to be true
+    end
+  end
+
+  describe '#to_s' do
+    it 'returns a string representation of the cents amount with the currency symbol' do
+      money = described_class.new(cents: 1499, currency: 'EUR')
+      money_string = money.to_s
+      expect(money_string).to eq('€14.99')
+    end
+  end
+
+  describe '#hash' do
+    it 'produces the same hash integer for money objects with same cents and currency' do
+      hash1 = described_class.new(cents: 2000, currency: 'EUR').hash
+      hash2 = described_class.new(cents: 2000, currency: 'EUR').hash
+
+      expect(hash1).to eq(hash2)
+    end
+  end
+
+  describe '#eql?' do
+    it 'returns true when called on two money objects with same cents and currency' do
+      money1 = described_class.new(cents: 2000, currency: 'EUR')
+      money2 = described_class.new(cents: 2000, currency: 'EUR')
+
+      expect(money1.eql?(money2)).to be true
     end
 
-    describe '#to_s' do
-      it 'returns a string representation of the cents amount with the currency symbol' do
-        money = described_class.new(cents: 1499, currency: 'EUR')
-        money_string = money.to_s
-        expect(money_string).to eq('€14.99')
-      end
+    it 'returns false when comparing two money objects with same currency but different cents' do
+      money1 = described_class.new(cents: 3000, currency: 'EUR')
+      money2 = described_class.new(cents: 2000, currency: 'EUR')
+
+      expect(money1.eql?(money2)).to be false
     end
 
-    describe '#hash' do
-      it 'produces the same hash integer for money objects with same cents and currency' do
-        hash1 = described_class.new(cents: 2000, currency: 'EUR').hash
-        hash2 = described_class.new(cents: 2000, currency: 'EUR').hash
+    it 'returns false when comparing two money objects with same cents but different currencies' do
+      money1 = described_class.new(cents: 2000, currency: 'EUR')
+      money2 = described_class.new(cents: 2000, currency: 'USD')
 
-        expect(hash1).to eq(hash2)
-      end
+      expect(money1.eql?(money2)).to be false
     end
 
-    describe '#eql?' do
-      it 'returns true when called on two money objects with same cents and currency' do
-        money1 = described_class.new(cents: 2000, currency: 'EUR')
-        money2 = described_class.new(cents: 2000, currency: 'EUR')
-
-        expect(money1.eql?(money2)).to be true
-      end
-
-      it 'returns false when comparing two money objects with same currency but different cents' do
-        money1 = described_class.new(cents: 3000, currency: 'EUR')
-        money2 = described_class.new(cents: 2000, currency: 'EUR')
-
-        expect(money1.eql?(money2)).to be false
-      end
-
-      it 'returns false when comparing two money objects with same cents but different currencies' do
-        money1 = described_class.new(cents: 2000, currency: 'EUR')
-        money2 = described_class.new(cents: 2000, currency: 'USD')
-
-        expect(money1.eql?(money2)).to be false
-      end
-
-      it 'ensures that equal money objects work as the same hash key' do
-        hash = { described_class.new(cents: 2000, currency: 'EUR') => :a }
-        expect(hash[described_class.new(cents: 2000, currency: 'EUR')] == :a).to be true
-      end
+    it 'ensures that equal money objects work as the same hash key' do
+      hash = { described_class.new(cents: 2000, currency: 'EUR') => :a }
+      expect(hash[described_class.new(cents: 2000, currency: 'EUR')] == :a).to be true
     end
   end
 end
