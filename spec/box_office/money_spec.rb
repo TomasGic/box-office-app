@@ -7,7 +7,7 @@ RSpec.describe BoxOffice::Money do
   it 'rejects cents that are not an integer' do
     expect do
       described_class.new(cents: 45.50, currency: 'EUR')
-    end.to raise_error(ArgumentError)
+    end.to raise_error(ArgumentError, /Cents amount must be an integer/)
   end
 
   it 'rejects currency that is nil' do
@@ -59,7 +59,7 @@ RSpec.describe BoxOffice::Money do
     end
 
     it 'raises error when multiplier is a Float' do
-      expect { money_eur * 3.5 }.to raise_error(TypeError, /cannot multiply money by Float/)
+      expect { money_eur * 3.5 }.to raise_error(ArgumentError, /Cannot multiply money by Float/)
     end
   end
 
@@ -78,13 +78,13 @@ RSpec.describe BoxOffice::Money do
     it 'raises ArgumentError when negative percent value is passed' do
       expect do
         money_eur.percent_off(-30)
-      end.to raise_error(ArgumentError, /percent should be an integer between 1 and 100 inclusive/)
+      end.to raise_error(ArgumentError, /Percent should be an integer between 1 and 100 inclusive/)
     end
 
     it 'raises ArgumentError when percent value greater than 100 is passed' do
       expect do
         money_eur.percent_off(101)
-      end.to raise_error(ArgumentError, /percent should be an integer between 1 and 100 inclusive/)
+      end.to raise_error(ArgumentError, /Percent should be an integer between 1 and 100 inclusive/)
     end
   end
 
@@ -105,7 +105,7 @@ RSpec.describe BoxOffice::Money do
       other = Class.new.new
       expect do
         money_eur == other
-      end.to raise_error(ArgumentError, /cannot compare instance of BoxOffice::Money with instance of/)
+      end.to raise_error(ArgumentError, /Cannot compare instance of BoxOffice::Money with instance of/)
     end
 
     describe '#zero?' do
@@ -120,6 +120,43 @@ RSpec.describe BoxOffice::Money do
         money = described_class.new(cents: 1499, currency: 'EUR')
         money_string = money.to_s
         expect(money_string).to eq('€14.99')
+      end
+    end
+
+    describe '#hash' do
+      it 'produces the same hash integer for money objects with same cents and currency' do
+        hash1 = described_class.new(cents: 2000, currency: 'EUR').hash
+        hash2 = described_class.new(cents: 2000, currency: 'EUR').hash
+
+        expect(hash1).to eq(hash2)
+      end
+    end
+
+    describe '#eql?' do
+      it 'returns true when called on two money objects with same cents and currency' do
+        money1 = described_class.new(cents: 2000, currency: 'EUR')
+        money2 = described_class.new(cents: 2000, currency: 'EUR')
+
+        expect(money1.eql?(money2)).to be true
+      end
+
+      it 'returns false when comparing two money objects with same currency but different cents' do
+        money1 = described_class.new(cents: 3000, currency: 'EUR')
+        money2 = described_class.new(cents: 2000, currency: 'EUR')
+
+        expect(money1.eql?(money2)).to be false
+      end
+
+      it 'returns false when comparing two money objects with same cents but different currencies' do
+        money1 = described_class.new(cents: 2000, currency: 'EUR')
+        money2 = described_class.new(cents: 2000, currency: 'USD')
+
+        expect(money1.eql?(money2)).to be false
+      end
+
+      it 'ensures that equal money objects work as the same hash key' do
+        hash = { described_class.new(cents: 2000, currency: 'EUR') => :a }
+        expect(hash[described_class.new(cents: 2000, currency: 'EUR')] == :a).to be true
       end
     end
   end
