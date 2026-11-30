@@ -25,7 +25,7 @@ module BoxOffice
     def +(other)
       raise ArgumentError, "Cannot perform addition with #{other.class.name}" unless other.instance_of?(self.class)
 
-      check_currencies_match(other)
+      check_currencies_match(other, 'add', 'to')
       new_cents = cents + other.cents
       self.class.new(cents: new_cents, currency: currency)
     end
@@ -36,7 +36,7 @@ module BoxOffice
               "cannot subtract #{other.class.name} from #{self.class.name}"
       end
 
-      check_currencies_match(other)
+      check_currencies_match(other, 'subtract', 'from')
       new_cents = cents - other.cents
       self.class.new(cents: new_cents, currency: currency)
     end
@@ -67,12 +67,9 @@ module BoxOffice
     end
 
     def <=>(other)
-      unless other.instance_of?(self.class)
-        raise ArgumentError,
-              "Cannot compare instance of #{self.class} with instance of #{other.class}"
-      end
+      return nil unless other.instance_of?(self.class)
 
-      check_currencies_match(other)
+      check_currencies_match(other, 'compare', 'with')
 
       cents <=> other.cents
     end
@@ -99,8 +96,9 @@ module BoxOffice
 
     private
 
-    def check_currencies_match(other)
-      raise CurrencyMismatchError unless currency == other.currency
+    def check_currencies_match(other, verb, preposition)
+      error_message = "Cannot #{verb} #{other.currency} #{preposition} #{currency}"
+      raise CurrencyMismatchError, error_message unless currency == other.currency
     end
   end
 end
