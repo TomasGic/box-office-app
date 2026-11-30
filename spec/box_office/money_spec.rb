@@ -16,6 +16,15 @@ RSpec.describe BoxOffice::Money do
     end.to raise_error(ArgumentError, /Currency cannot be empty or nil/)
   end
 
+  it 'is frozen on initialization' do
+    expect(money_eur).to be_frozen
+  end
+
+  it 'raises FrozenError when trying to mutate the money object' do
+    expect { money_eur.instance_variable_set(:@cents, 2000) }.to raise_error(FrozenError)
+    expect { money_eur.instance_variable_set(:@currency, 'USD') }.to raise_error(FrozenError)
+  end
+
   it 'rejects currency that is an empty string' do
     expect do
       described_class.new(cents: 4000, currency: '')
