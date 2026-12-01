@@ -19,3 +19,10 @@ RSpec/DescribeClass:
   Exclude:
     - 'spec/schema_spec.rb'
     - 'spec/seed_spec.rb'
+
+
+# Change the maximum number of expectations to 4. Having only one expectation per example is too limiting.
+# Multiple expectations might be needed when checking multiple attributes of a single object.
+# Multiple expectations can more clearly document examples where a sequence of actions is tested.
+RSpec/MultipleExpectations:
+  Max: 4
