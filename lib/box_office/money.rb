@@ -14,7 +14,7 @@ module BoxOffice
     attr_reader :cents, :currency
 
     def initialize(cents:, currency: 'EUR')
-      raise ArgumentError, 'Cents amount must be a non-negative integer' unless cents >= 0 && cents.is_a?(Integer)
+      raise ArgumentError, 'Cents amount must be a non-negative integer' unless cents.is_a?(Integer) && cents >= 0
       raise ArgumentError, 'Currency cannot be empty or nil' if currency.nil? || currency.to_s.strip.empty?
 
       @cents = cents
