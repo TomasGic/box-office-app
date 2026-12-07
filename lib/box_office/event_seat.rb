@@ -45,11 +45,12 @@ module BoxOffice
 
     def sell(token:)
       raise ArgumentError, 'Token cannot be nil or empty' if token.nil? || token.to_s.strip.empty?
-      raise InvalidTransitionError, 'Seat has already been sold' if sold?
       unless valid_transition?(current_state: state, new_state: 'sold')
         raise InvalidTransitionError, "Seat #{label} cannot go from #{state} to sold"
       end
-      raise InvalidTransitionError, "Seat #{label} is held by another visitor" unless self.token == token
+      unless self.token == normalize_token(token)
+        raise InvalidTransitionError, "Seat #{label} is held by another visitor"
+      end
 
       @state = 'sold'
     end
