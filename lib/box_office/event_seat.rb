@@ -29,11 +29,14 @@ module BoxOffice
         raise InvalidTransitionError, "Seat #{label} cannot go from #{state} to held"
       end
 
+      new_token = normalize_token(token)
+
+      raise ArgumentError, 'Held seat needs a valid token.' if new_token.nil? || new_token.to_s.strip.empty?
+      raise ArgumentError, 'Until_time has to be an instance of Time' unless until_time.is_a?(Time)
+
       @state = 'held'
-      @token = normalize_token(token)
+      @token = new_token
       @until_time = until_time
-      validate_token!
-      validate_until_time!
     end
 
     def held?
