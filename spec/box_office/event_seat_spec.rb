@@ -102,51 +102,61 @@ RSpec.describe BoxOffice::EventSeat do
   end
 
   describe '#sell' do
-    before do
-      event_seat.hold(token: 'abc', until_time: Time.utc(2026, 11, 2, 18, 42))
-    end
-
-    it 'changes state to sold if token argument matches current hold token' do
-      event_seat.sell(token: 'abc')
-      expect(event_seat.token).to eq('abc')
-      expect(event_seat.state).to eq('sold')
-      expect(event_seat.sold?).to be true
-    end
-
-    it 'raises InvalidTransitionError if token argument does not match current hold token' do
-      expect do
-        event_seat.sell(token: 'def')
-      end.to raise_error(BoxOffice::InvalidTransitionError, /Seat Floor A-3 is held by another visitor/)
-      expect(event_seat.state).to eq('held')
-    end
-
-    it 'raises ArgumentError if token argument is nil' do
-      expect do
-        event_seat.sell(token: nil)
-      end.to raise_error(ArgumentError, /Token cannot be nil or empty/)
-      expect(event_seat.state).to eq('held')
-    end
-
-    it 'raises InvalidTransition error if called on event seat object with available state' do
-      event_seat_available = described_class.new(id: 7, label: 'Floor A-3', state: 'available')
-      expect do
-        event_seat_available.sell(token: 'abc')
-      end.to raise_error(BoxOffice::InvalidTransitionError, /cannot go from available to sold/)
-    end
-
-    it 'cannot sell the same event seat twice' do
-      event_seat.sell(token: 'abc')
-      expect do
-        event_seat.sell(token: 'abc')
-      end.to raise_error(BoxOffice::InvalidTransitionError, /Seat has already been sold/)
-    end
-
-    it 'cannot hold the seat that was already sold' do
-      event_seat.sell(token: 'abc')
-      expect(event_seat.state).to eq('sold')
-      expect do
+    context 'when token is a string' do
+      before do
         event_seat.hold(token: 'abc', until_time: Time.utc(2026, 11, 2, 18, 42))
-      end.to raise_error(BoxOffice::InvalidTransitionError, /cannot go from sold to held/)
+      end
+
+      it 'changes state to sold if token argument matches current hold token' do
+        event_seat.sell(token: 'abc')
+        expect(event_seat.token).to eq('abc')
+        expect(event_seat.state).to eq('sold')
+        expect(event_seat.sold?).to be true
+      end
+
+      it 'raises InvalidTransitionError if token argument does not match current hold token' do
+        expect do
+          event_seat.sell(token: 'def')
+        end.to raise_error(BoxOffice::InvalidTransitionError, /Seat Floor A-3 is held by another visitor/)
+        expect(event_seat.state).to eq('held')
+      end
+
+      it 'raises ArgumentError if token argument is nil' do
+        expect do
+          event_seat.sell(token: nil)
+        end.to raise_error(ArgumentError, /Token cannot be nil or empty/)
+        expect(event_seat.state).to eq('held')
+      end
+
+      it 'raises InvalidTransition error if called on event seat object with available state' do
+        event_seat_available = described_class.new(id: 7, label: 'Floor A-3', state: 'available')
+        expect do
+          event_seat_available.sell(token: 'abc')
+        end.to raise_error(BoxOffice::InvalidTransitionError, /cannot go from available to sold/)
+      end
+
+      it 'cannot sell the same event seat twice' do
+        event_seat.sell(token: 'abc')
+        expect do
+          event_seat.sell(token: 'abc')
+        end.to raise_error(BoxOffice::InvalidTransitionError, /cannot go from sold to sold/)
+      end
+
+      it 'cannot hold the seat that was already sold' do
+        event_seat.sell(token: 'abc')
+        expect(event_seat.state).to eq('sold')
+        expect do
+          event_seat.hold(token: 'abc', until_time: Time.utc(2026, 11, 2, 18, 42))
+        end.to raise_error(BoxOffice::InvalidTransitionError, /cannot go from sold to held/)
+      end
+    end
+
+    context 'when token is an integer' do
+      it 'sells with the same token that held the seat even if it is not a string' do
+        event_seat.hold(token: 123, until_time: Time.utc(2026, 11, 2, 18, 42))
+        event_seat.sell(token: '123')
+        expect(event_seat.sold?).to be true
+      end
     end
   end
 
