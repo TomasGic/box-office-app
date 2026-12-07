@@ -24,7 +24,6 @@ module BoxOffice
     end
 
     def hold(token:, until_time:)
-      raise InvalidTransitionError, 'Seat is already being held' if held?
       unless valid_transition?(current_state: state, new_state: 'held')
         raise InvalidTransitionError, "Seat #{label} cannot go from #{state} to held"
       end
@@ -69,6 +68,10 @@ module BoxOffice
       @state = 'available'
       @token = nil
       @until_time = nil
+    end
+
+    def available?
+      state == 'available'
     end
 
     private
