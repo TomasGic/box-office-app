@@ -154,7 +154,7 @@ RSpec.describe BoxOffice::EventSeat do
     context 'when token is an integer' do
       it 'sells with the same token that held the seat even if it is not a string' do
         event_seat.hold(token: 123, until_time: Time.utc(2026, 11, 2, 18, 42))
-        event_seat.sell(token: '123')
+        event_seat.sell(token: 123)
         expect(event_seat.sold?).to be true
       end
     end
