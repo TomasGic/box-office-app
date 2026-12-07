@@ -109,9 +109,9 @@ RSpec.describe BoxOffice::EventSeat do
 
       it 'changes state to sold if token argument matches current hold token' do
         event_seat.sell(token: 'abc')
-        expect(event_seat.token).to eq('abc')
+        expect(event_seat.token).to be_nil
         expect(event_seat.state).to eq('sold')
-        expect(event_seat.sold?).to be true
+        expect(event_seat.until_time).to be_nil
       end
 
       it 'raises InvalidTransitionError if token argument does not match current hold token' do
