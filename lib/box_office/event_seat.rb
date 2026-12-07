@@ -53,6 +53,8 @@ module BoxOffice
       end
 
       @state = 'sold'
+      @token = nil
+      @until_time = nil
     end
 
     def sold?
