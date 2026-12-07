@@ -68,23 +68,36 @@ RSpec.describe BoxOffice::EventSeat do
   end
 
   describe '#hold' do
-    before do
-      event_seat.hold(token: 'abc', until_time: Time.utc(2026, 11, 2, 18, 42))
-    end
-
-    it 'changes state to held when seat is available' do
-      expect(event_seat.state).to eq('held')
-      expect(event_seat.held?).to be true
-    end
-
-    it 'assigns a hold token to the event seat object' do
-      expect(event_seat.token).to eq('abc')
-    end
-
-    it 'raises InvalidTransitionError when called on an event seat that is already held' do
-      expect do
+    context 'when token is valid' do
+      before do
         event_seat.hold(token: 'abc', until_time: Time.utc(2026, 11, 2, 18, 42))
-      end.to raise_error(BoxOffice::InvalidTransitionError, /Seat is already being held/)
+      end
+
+      it 'changes state to held when seat is available' do
+        expect(event_seat.state).to eq('held')
+        expect(event_seat.held?).to be true
+      end
+
+      it 'assigns a hold token to the event seat object' do
+        expect(event_seat.token).to eq('abc')
+      end
+
+      it 'raises InvalidTransitionError when called on an event seat that is already held' do
+        expect do
+          event_seat.hold(token: 'abc', until_time: Time.utc(2026, 11, 2, 18, 42))
+        end.to raise_error(BoxOffice::InvalidTransitionError, /Seat is already being held/)
+      end
+    end
+
+    context 'when token is invalid' do
+      it 'leaves the seat available when the hold fails' do
+        expect do
+          event_seat.hold(token: nil, until_time: Time.utc(2026, 11, 2, 18, 42))
+        end.to raise_error(ArgumentError, /Held seat needs a valid token/)
+
+        expect(event_seat.state).to eq('available')
+        expect(event_seat.token).to be_nil
+      end
     end
   end
 
