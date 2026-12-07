@@ -85,7 +85,7 @@ RSpec.describe BoxOffice::EventSeat do
       it 'raises InvalidTransitionError when called on an event seat that is already held' do
         expect do
           event_seat.hold(token: 'abc', until_time: Time.utc(2026, 11, 2, 18, 42))
-        end.to raise_error(BoxOffice::InvalidTransitionError, /Seat is already being held/)
+        end.to raise_error(BoxOffice::InvalidTransitionError, /cannot go from held to held/)
       end
     end
 
@@ -175,6 +175,12 @@ RSpec.describe BoxOffice::EventSeat do
       expect do
         event_seat.release
       end.to raise_error(BoxOffice::InvalidTransitionError, /cannot go from sold to available/)
+    end
+  end
+
+  describe '#available?' do
+    it 'is true for a new seat' do
+      expect(event_seat.available?).to be true
     end
   end
 end
