@@ -183,4 +183,46 @@ RSpec.describe BoxOffice::EventSeat do
       expect(event_seat.available?).to be true
     end
   end
+
+  describe '#expired?' do
+    context 'when examples need a clock object' do
+      let(:clock) { BoxOffice::FakeClock.new(Time.utc(2026, 11, 2, 18, 0, 0)) }
+
+      it 'returns true when seat is held and held time (10 minutes) has elapsed' do
+        event_seat.hold(token: 'abc', until_time: BoxOffice::HoldPolicy.expires_at(clock))
+
+        clock.advance(10 * 61) # clock moves 10:01 minutes forward
+        expect(event_seat.expired?(clock)).to be true
+      end
+
+      it 'returns false when seat is held and held time has not yet elapsed' do
+        event_seat.hold(token: 'abc', until_time: BoxOffice::HoldPolicy.expires_at(clock))
+
+        clock.advance(10 * 59) # clock moves 9:59 minutes forward
+        expect(event_seat.expired?(clock)).to be false
+      end
+
+      it 'makes the seat expired at 10:00 held time' do
+        event_seat.hold(token: 'abc', until_time: BoxOffice::HoldPolicy.expires_at(clock))
+
+        clock.advance(10 * 60) # clock moves exactly 10:00 minutes forward
+        expect(event_seat.expired?(clock)).to be true
+      end
+
+      it 'raises error when called on a seat that is available' do
+        expect { event_seat.expired?(clock) }.to raise_error(BoxOffice::InvalidTransitionError, /not held/)
+      end
+
+      it 'raises error when called on a seat that has been sold' do
+        event_seat.hold(token: 'abc', until_time: BoxOffice::HoldPolicy.expires_at(clock))
+        event_seat.sell(token: 'abc')
+        expect { event_seat.expired?(clock) }.to raise_error(BoxOffice::InvalidTransitionError, /not held/)
+      end
+
+      it 'raises ArgumentError when clock does not respond to #now' do
+        event_seat.hold(token: 'abc', until_time: BoxOffice::HoldPolicy.expires_at(clock))
+        expect { event_seat.expired?('not-a-clock') }.to raise_error(ArgumentError, /Clock must respond to #now/)
+      end
+    end
+  end
 end
