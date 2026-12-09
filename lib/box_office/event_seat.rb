@@ -75,8 +75,8 @@ module BoxOffice
     end
 
     def expired?(clock)
-      raise InvalidTransitionError, "Seat #{label} cannot expire if it is not held" unless held?
       raise ArgumentError, 'Clock must respond to #now' unless clock.respond_to?(:now)
+      return false unless held?
 
       # seat is expired as soon as the clock reaches the held_until time
       # so if hold duration is 10:00 minutes, the hold is still valid at 9:59 and expires at 10:00
