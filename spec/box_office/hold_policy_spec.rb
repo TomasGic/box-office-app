@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 RSpec.describe BoxOffice::HoldPolicy do
-  describe '#validate' do
+  describe '.validate!' do
     it 'raises HoldLimitError when number of held seats is 0' do
       held_seat_count = 0
       expect do
