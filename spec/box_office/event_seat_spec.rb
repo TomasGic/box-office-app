@@ -191,14 +191,14 @@ RSpec.describe BoxOffice::EventSeat do
       it 'returns true when seat is held and held time (10 minutes) has elapsed' do
         event_seat.hold(token: 'abc', until_time: BoxOffice::HoldPolicy.expires_at(clock))
 
-        clock.advance(10 * 61) # clock moves 10:01 minutes forward
+        clock.advance((10 * 60) + 1)
         expect(event_seat.expired?(clock)).to be true
       end
 
       it 'returns false when seat is held and held time has not yet elapsed' do
         event_seat.hold(token: 'abc', until_time: BoxOffice::HoldPolicy.expires_at(clock))
 
-        clock.advance(10 * 59) # clock moves 9:59 minutes forward
+        clock.advance((10 * 60) - 1)
         expect(event_seat.expired?(clock)).to be false
       end
 
