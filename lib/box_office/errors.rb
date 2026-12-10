@@ -4,4 +4,5 @@ module BoxOffice
   class Error < StandardError; end
   class CurrencyMismatchError < Error; end
   class InvalidTransitionError < Error; end
+  class HoldLimitError < Error; end
 end

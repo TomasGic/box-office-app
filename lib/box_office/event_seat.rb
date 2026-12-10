@@ -74,6 +74,15 @@ module BoxOffice
       state == 'available'
     end
 
+    def expired?(clock)
+      raise ArgumentError, 'Clock must respond to #now' unless clock.respond_to?(:now)
+      return false unless held?
+
+      # Expired from held_until on (>=): held_until is the first second the seat is free again,
+      # not the last second it's held, so a hold lasts exactly HOLD_DURATION and 10:00 is already expired.
+      clock.now >= @until_time
+    end
+
     private
 
     def valid_transition?(current_state:, new_state:)
