@@ -8,7 +8,9 @@ RSpec.shared_context 'with a schema database' do
       database.execute_batch(File.read('db/schema.sql'))
     end
   end
+end
 
+RSpec.shared_context 'with database seed helpers' do
   def insert_venue(name)
     db.execute('INSERT INTO venues (name) VALUES (?);', [name])
   end
@@ -87,5 +89,15 @@ RSpec.shared_context 'with a schema database' do
       );",
       [buyer_email, event, price_cents]
     )
+  end
+end
+
+RSpec.shared_context 'with a schema and seed database' do
+  let(:db) do
+    SQLite3::Database.new(':memory:').tap do |database|
+      database.execute_batch(File.read('db/schema.sql'))
+      database.execute_batch(File.read('db/seed.sql'))
+      database.results_as_hash = true
+    end
   end
 end
