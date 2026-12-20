@@ -5,4 +5,6 @@ module BoxOffice
   class CurrencyMismatchError < Error; end
   class InvalidTransitionError < Error; end
   class HoldLimitError < Error; end
+  class NotFoundError < Error; end
+  class SeatUnavailableError < Error; end
 end
