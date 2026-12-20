@@ -2,6 +2,7 @@
 
 RSpec.describe 'db/schema.sql' do
   include_context 'with a schema database'
+  include_context 'with database seed helpers'
   # Venues
   describe 'venues' do
     it 'rejects a venue name that is NULL' do
