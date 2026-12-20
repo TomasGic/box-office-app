@@ -67,7 +67,7 @@ module BoxOffice
     def hold_seats(seats:, token:, until_time:)
       seats.each do |seat|
         seat.hold(token: token, until_time: until_time)
-        persist_hold(event_seat: seat)
+        persist_hold(seat)
       end
     end
 
@@ -91,7 +91,7 @@ module BoxOffice
       raise SeatUnavailableError, "The following seats are not available: #{seat_labels}"
     end
 
-    def persist_hold(event_seat:)
+    def persist_hold(event_seat)
       query = <<~SQL
         UPDATE event_seats SET status = 'held', hold_token = ?, held_until = ?
         WHERE id = ? AND status = 'available'
