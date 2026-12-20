@@ -13,16 +13,16 @@ module BoxOffice
       query = 'SELECT * FROM events WHERE starts_at > ? ORDER BY starts_at ASC'
       params = [clock.now.iso8601]
       rows = @db.execute(query, params)
-      raise BoxOffice::FoundError, 'No upcoming events found' if rows.empty?
+      raise NotFoundError, 'No upcoming events found' if rows.empty?
 
       rows.map { |row| map_to_event(row) }
     end
 
-    def find_by_id(id)
+    def find(id)
       query = 'SELECT id, name, starts_at, venue_id FROM events WHERE id = ?'
       params = [id]
       rows = @db.execute(query, params)
-      raise BoxOffice::NotFoundError, 'No events found' if rows.empty?
+      raise NotFoundError, 'No events found' if rows.empty?
 
       matching_row = rows.first
       map_to_event(matching_row)
