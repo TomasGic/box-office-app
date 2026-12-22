@@ -46,18 +46,18 @@ module BoxOffice
     private
 
     def validate_event_id!(event_id)
-      raise ArgumentError 'Event ID must be a positive integer' unless event_id.is_a?(Integer) && event_id.positive?
+      raise ArgumentError, 'Event ID must be a positive integer' unless event_id.is_a?(Integer) && event_id.positive?
     end
 
     def validate_seat_ids!(seat_ids)
-      raise ArgumentError 'Seat IDs must be a non-empty array' if !seat_ids.is_a?(Array) && seat_ids.empty?
-      raise ArgumentError 'Seat IDs must be positive integers' unless seat_ids.all? do |id|
-        !id.is_a?(Integer) && !id.positive?
+      raise ArgumentError, 'Seat IDs must be a non-empty array' if !seat_ids.is_a?(Array) && seat_ids.empty?
+      raise ArgumentError, 'Seat IDs must be positive integers' unless seat_ids.all? do |id|
+        id.is_a?(Integer) && id.positive?
       end
     end
 
     def validate_token!(token)
-      raise ArgumentError 'Hold token must be a non-empty string' if !token.is_a?(String) && token.strip.empty?
+      raise ArgumentError, 'Hold token must be a non-empty string' if !token.is_a?(String) && token.strip.empty?
     end
 
     def validate_until_time!(time)
