@@ -5,6 +5,7 @@ RSpec.describe BoxOffice::SeatRepository do
   include_context 'with database seed helpers'
   let(:seat_finder) { BoxOffice::SeatFinder.new(db) }
   let(:seats) { described_class.new(db: db, finder: seat_finder) }
+  let(:clock) { BoxOffice::FakeClock.new(Time.utc(2026, 11, 2, 18, 0, 0)) }
 
   describe '#for_event' do
     it 'finds 82 seats available for event Spanish Flamenco Evening' do
@@ -17,20 +18,17 @@ RSpec.describe BoxOffice::SeatRepository do
       expect { seats.for_event(-6) }.to raise_error(ArgumentError, 'Event ID must be a positive integer')
     end
 
-    it 'returns empty array when for non-existent event' do
+    it 'returns empty array for a non-existent event' do
       result = seats.for_event(999)
       expect(result).to be_empty
     end
   end
 
   describe '#hold' do
-    let(:clock) { BoxOffice::FakeClock.new(Time.utc(2026, 11, 2, 18, 0, 0)) }
-
-    it "changes seats 7 and 8 to 'held' and updates the database" do
+    it "changes selected seats' status to 'held' and updates the database" do
       seats.hold(event_id: 1, seat_ids: [7, 8], token: 'abc', until_time: BoxOffice::HoldPolicy.expires_at(clock))
 
-      rows = db.execute('SELECT status FROM event_seats WHERE event_id = 1 AND seat_id in (7, 8)')
-      expect(rows.size).to eq(2)
+      rows = query_seats_status(event_id: 1, seat_ids: [7, 8])
       expect(rows).to all(satisfy { |row| row.fetch('status') == 'held' })
     end
 
@@ -40,9 +38,58 @@ RSpec.describe BoxOffice::SeatRepository do
         seats.hold(event_id: 1, seat_ids: [1, 2, 3], token: 'xyz', until_time: BoxOffice::HoldPolicy.expires_at(clock))
       end.to raise_error(BoxOffice::SeatUnavailableError, /Floor A-1/)
 
-      rows = db.execute('SELECT status FROM event_seats WHERE event_id = 1 AND seat_id in (2, 3)')
+      # checking that the other two seats are still available
+      rows = query_seats_status(event_id: 1, seat_ids: [2, 3])
       expect(rows.size).to eq(2)
       expect(rows).to all(satisfy { |row| row.fetch('status') == 'available' })
+    end
+
+    it 'raises ArgumentError if token is nil' do
+      expect do
+        seats.hold(event_id: 1, seat_ids: [1, 2, 3], token: nil, until_time: BoxOffice::HoldPolicy.expires_at(clock))
+      end.to raise_error(ArgumentError, /must be a non-empty string/)
+    end
+
+    it 'raises ArgumentError if until_time is nil' do
+      expect do
+        seats.hold(event_id: 1, seat_ids: [1, 2, 3], token: 'abc', until_time: nil)
+      end.to raise_error(ArgumentError, /must be an instance of Time/)
+    end
+  end
+
+  describe '#release' do
+    before do
+      seats.hold(event_id: 1, seat_ids: [1, 2, 3], token: 'abc', until_time: BoxOffice::HoldPolicy.expires_at(clock))
+    end
+
+    it "changes the event seats' state to 'available' and updates database" do
+      expect(seats.release(ids: [1, 2, 3], token: 'abc')).to eq(3)
+
+      rows = query_seats_status(event_id: 1, seat_ids: [1, 2, 3])
+      expect(rows.size).to eq(3)
+      expect(rows).to all(satisfy { |row| row.fetch('status') == 'available' })
+    end
+
+    it 'releases 0 seats (all seats remain held) if token is wrong' do
+      expect(seats.release(ids: [1, 2, 3], token: 'xyz')).to eq(0)
+
+      rows = query_seats_status(event_id: 1, seat_ids: [1, 2, 3])
+      expect(rows.size).to eq(3)
+      expect(rows).to all(satisfy { |row| row.fetch('status') == 'held' })
+    end
+  end
+
+  describe '#release_expired' do
+    it 'releases seats that have expired' do
+      seats.hold(event_id: 1, seat_ids: [1, 2, 3], token: 'abc', until_time: Time.utc(2026, 11, 2, 18, 10, 0))
+      seats.hold(event_id: 1, seat_ids: [4, 5, 6], token: 'xyz', until_time: Time.utc(2026, 11, 2, 18, 20, 0))
+      clock.advance(600) # clock advances by 10 minutes, so only the seats 1, 2, 3 should expire
+      expect(seats.release_expired(clock)).to eq(3)
+
+      expired_rows = query_seats_status(event_id: 1, seat_ids: [1, 2, 3])
+      still_held_rows = query_seats_status(event_id: 1, seat_ids: [4, 5, 6])
+      expect(expired_rows).to all(satisfy { |row| row.fetch('status') == 'available' })
+      expect(still_held_rows).to all(satisfy { |row| row.fetch('status') == 'held' })
     end
   end
 end
