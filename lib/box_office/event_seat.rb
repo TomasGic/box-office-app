@@ -3,18 +3,14 @@
 module BoxOffice
   # This class defines rules for transitioning between states: available, held and sold, and refuses the rest loudly.
   class EventSeat
-    VALID_TRANSITIONS = {
-      'available' => ['held'],
-      'held' => %w[sold available],
-      'sold' => []
-    }.freeze
+    VALID_TRANSITIONS = { 'available' => ['held'], 'held' => %w[sold available], 'sold' => [] }.freeze
     attr_reader :id, :label, :state, :price, :token, :until_time
 
     def initialize(id:, label:, state:, price: nil, token: nil, until_time: nil)
       @id = id
-      @label = normalize_label(label)
+      @label = normalize_string(label)
       @state = normalize_state(state)
-      @token = normalize_token(token)
+      @token = normalize_string(token)
       @until_time = until_time
       @price = price
       validate!
@@ -25,7 +21,7 @@ module BoxOffice
         raise InvalidTransitionError, "Seat #{label} cannot go from #{state} to held"
       end
 
-      new_token = normalize_token(token)
+      new_token = normalize_string(token)
 
       raise ArgumentError, 'Held seat needs a valid token.' if new_token.nil? || new_token.to_s.strip.empty?
       raise ArgumentError, 'Until_time has to be an instance of Time' unless until_time.is_a?(Time)
@@ -44,7 +40,7 @@ module BoxOffice
       unless valid_transition?(current_state: state, new_state: 'sold')
         raise InvalidTransitionError, "Seat #{label} cannot go from #{state} to sold"
       end
-      unless self.token == normalize_token(token)
+      unless self.token == normalize_string(token)
         raise InvalidTransitionError, "Seat #{label} is held by another visitor"
       end
 
@@ -126,22 +122,14 @@ module BoxOffice
       raise ArgumentError, 'Price has to be an instance of Money' unless price.is_a?(Money)
     end
 
-    def normalize_token(token)
-      return nil if token.nil? || token.to_s.strip.empty?
+    def normalize_string(string)
+      return nil if string.nil? || string.to_s.strip.empty?
 
-      token.to_s.strip
-    end
-
-    def normalize_label(label)
-      return nil if label.nil? || label.to_s.strip.empty?
-
-      label.to_s.strip
+      string.to_s.strip
     end
 
     def normalize_state(state)
-      return nil if state.nil? || state.to_s.strip.empty?
-
-      state.to_s.strip.downcase
+      normalize_string(state)&.downcase
     end
   end
 end
