@@ -8,19 +8,16 @@ module BoxOffice
       'held' => %w[sold available],
       'sold' => []
     }.freeze
-    attr_reader :id, :label, :state, :token, :until_time
+    attr_reader :id, :label, :state, :price, :token, :until_time
 
-    def initialize(id:, label:, state:, token: nil, until_time: nil)
+    def initialize(id:, label:, state:, price: nil, token: nil, until_time: nil)
       @id = id
       @label = normalize_label(label)
       @state = normalize_state(state)
       @token = normalize_token(token)
       @until_time = until_time
-      validate_id!
-      validate_label!
-      validate_state!
-      validate_token!
-      validate_until_time!
+      @price = price
+      validate!
     end
 
     def hold(token:, until_time:)
@@ -89,6 +86,15 @@ module BoxOffice
       VALID_TRANSITIONS.fetch(current_state, []).include?(new_state)
     end
 
+    def validate!
+      validate_id!
+      validate_state!
+      validate_label!
+      validate_token!
+      validate_until_time!
+      validate_price!
+    end
+
     def validate_id!
       raise ArgumentError, 'ID cannot be nil.' if id.nil?
       raise ArgumentError, 'ID has to be a positive integer.' unless id.is_a?(Integer) && id.positive?
@@ -113,6 +119,11 @@ module BoxOffice
     def validate_token!
       raise ArgumentError, 'Held seat needs a valid token' if state == 'held' && token.nil?
       raise ArgumentError, 'Only held seat can have a hold token' if state != 'held' && !token.nil?
+    end
+
+    def validate_price!
+      return if price.nil?
+      raise ArgumentError, 'Price has to be an instance of Money' unless price.is_a?(Money)
     end
 
     def normalize_token(token)
