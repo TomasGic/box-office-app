@@ -57,7 +57,7 @@ module BoxOffice
     end
 
     def validate_token!(token)
-      raise ArgumentError, 'Hold token must be a non-empty string' if !token.is_a?(String) && token.strip.empty?
+      raise ArgumentError, 'Hold token must be a non-empty string' if !token.is_a?(String) || token.strip.empty?
     end
 
     def validate_until_time!(time)
