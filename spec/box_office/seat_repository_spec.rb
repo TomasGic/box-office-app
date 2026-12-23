@@ -12,6 +12,10 @@ RSpec.describe BoxOffice::SeatRepository do
       id = db.execute("SELECT id FROM events WHERE name = 'Spanish Flamenco Evening'").first.fetch('id')
       result = seats.for_event(id)
       expect(result.size).to eq(82)
+
+      seat = result.first
+      expect(seat).to be_a(BoxOffice::EventSeat)
+      expect(seat.price).to be_a(BoxOffice::Money)
     end
 
     it 'raises ArgumentError when event_id is negative' do
