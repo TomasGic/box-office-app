@@ -90,6 +90,12 @@ RSpec.shared_context 'with database seed helpers' do
       [buyer_email, event, price_cents]
     )
   end
+
+  def query_seats_status(event_id:, seat_ids:)
+    placeholders = Array.new(seat_ids.length, '?').join(', ')
+    query = "SELECT status FROM event_seats WHERE event_id = ? AND seat_id in (#{placeholders})"
+    db.execute(query, [event_id, *seat_ids])
+  end
 end
 
 RSpec.shared_context 'with a schema and seed database' do
