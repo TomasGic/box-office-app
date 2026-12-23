@@ -15,14 +15,14 @@ module BoxOffice
     end
 
     def get_event_seats(event_id:, seat_ids:)
-      placeholders = Array.new(seat_ids.length, '?').join(', ')
+      placeholders = create_placeholders(seat_ids)
       query = "#{base_query}WHERE es.event_id = ? AND es.seat_id IN (#{placeholders})"
       rows = @db.execute(query, [event_id, *seat_ids])
       rows.map { |row| map_to_event_seat(row) }
     end
 
     def get_held_seats(seat_ids:, hold_token:)
-      placeholders = Array.new(seat_ids.length, '?').join(', ')
+      placeholders = create_placeholders(seat_ids)
       query = "#{base_query}WHERE es.seat_id IN (#{placeholders}) AND es.status = 'held' AND es.hold_token = ?"
       rows = @db.execute(query, [*seat_ids, hold_token])
       rows.map { |row| map_to_event_seat(row) }
@@ -59,6 +59,10 @@ module BoxOffice
         JOIN seats ON seats.id = es.seat_id
         JOIN sections sec ON sec.id = seats.section_id
       SQL
+    end
+
+    def create_placeholders(from_values)
+      Array.new(from_values.length, '?').join(', ')
     end
   end
 end
