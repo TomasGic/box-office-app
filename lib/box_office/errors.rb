@@ -7,4 +7,5 @@ module BoxOffice
   class HoldLimitError < Error; end
   class NotFoundError < Error; end
   class SeatUnavailableError < Error; end
+  class SeatReleaseError < Error; end
 end
