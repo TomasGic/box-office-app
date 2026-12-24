@@ -22,9 +22,8 @@ RSpec.describe BoxOffice::SeatRepository do
       expect { seats.for_event(-6) }.to raise_error(ArgumentError, 'Event ID must be a positive integer')
     end
 
-    it 'returns empty array for a non-existent event' do
-      result = seats.for_event(999)
-      expect(result).to be_empty
+    it 'raises NotFoundError for a non-existent event' do
+      expect { seats.for_event(999) }.to raise_error(BoxOffice::NotFoundError)
     end
   end
 
@@ -36,7 +35,7 @@ RSpec.describe BoxOffice::SeatRepository do
       expect(rows).to all(satisfy { |row| row.fetch('status') == 'held' })
     end
 
-    it 'raises SeatUnavailableError when trying to hold seat that is already held' do
+    it 'raises SeatUnavailableError when trying to hold a seat that is already held' do
       seats.hold(event_id: 1, seat_ids: [1], token: 'abc', until_time: BoxOffice::HoldPolicy.expires_at(clock))
       expect do
         seats.hold(event_id: 1, seat_ids: [1, 2, 3], token: 'xyz', until_time: BoxOffice::HoldPolicy.expires_at(clock))
@@ -51,6 +50,12 @@ RSpec.describe BoxOffice::SeatRepository do
     it 'raises ArgumentError if token is nil' do
       expect do
         seats.hold(event_id: 1, seat_ids: [1, 2, 3], token: nil, until_time: BoxOffice::HoldPolicy.expires_at(clock))
+      end.to raise_error(ArgumentError, /must be a non-empty string/)
+    end
+
+    it 'raises ArgumentError if token is an empty string' do
+      expect do
+        seats.hold(event_id: 1, seat_ids: [1, 2, 3], token: '', until_time: BoxOffice::HoldPolicy.expires_at(clock))
       end.to raise_error(ArgumentError, /must be a non-empty string/)
     end
 
@@ -74,7 +79,7 @@ RSpec.describe BoxOffice::SeatRepository do
       expect(rows).to all(satisfy { |row| row.fetch('status') == 'available' })
     end
 
-    it 'releases 0 seats (all seats remain held) if token is wrong' do
+    it 'releases 0 seats (all seats remain held) if tokens do not match' do
       expect(seats.release(ids: [1, 2, 3], token: 'xyz')).to eq(0)
 
       rows = query_seats_status(event_id: 1, seat_ids: [1, 2, 3])
