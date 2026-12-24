@@ -6,7 +6,7 @@ module BoxOffice
     VALID_TRANSITIONS = { 'available' => ['held'], 'held' => %w[sold available], 'sold' => [] }.freeze
     attr_reader :id, :label, :state, :price, :token, :until_time
 
-    def initialize(id:, label:, state:, price: nil, token: nil, until_time: nil)
+    def initialize(id:, label:, state:, price:, token: nil, until_time: nil)
       @id = id
       @label = normalize_string(label)
       @state = normalize_state(state)
@@ -118,7 +118,6 @@ module BoxOffice
     end
 
     def validate_price!
-      return if price.nil?
       raise ArgumentError, 'Price has to be an instance of Money' unless price.is_a?(Money)
     end
 
