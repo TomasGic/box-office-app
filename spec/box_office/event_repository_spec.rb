@@ -6,8 +6,12 @@ RSpec.describe BoxOffice::EventRepository do
   let(:events) { described_class.new(db) }
 
   describe '#all_upcoming' do
-    it 'returns two concerts ordered by start date with soonest first' do
+    it 'returns three upcoming concerts ordered by start date with soonest first' do
       clock = BoxOffice::FakeClock.new(Time.utc(2026, 12, 20, 20, 0))
+
+      # We insert a new event that starts 1 second from the current time.
+      # At this point the database has already been seeded with two upcoming events and one event from the past.
+      # We expect #all_upcoming to return an array of three events, with the last inserted event being the 1st element.
       insert_event(venue: 'The Lantern Room', name: 'Soonest Event', start_time: (clock.now + 1).iso8601)
       result = events.all_upcoming(clock)
       expect(result).to be_an(Array)
