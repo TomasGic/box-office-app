@@ -53,7 +53,7 @@ module BoxOffice
     end
 
     def validate_seat_ids!(seat_ids)
-      raise ArgumentError, 'Seat IDs must be a non-empty array' if !seat_ids.is_a?(Array) && seat_ids.empty?
+      raise ArgumentError, 'Seat IDs must be a non-empty array' if !seat_ids.is_a?(Array) || seat_ids.empty?
       raise ArgumentError, 'Seat IDs must be positive integers' unless seat_ids.all? do |id|
         id.is_a?(Integer) && id.positive?
       end
@@ -75,15 +75,16 @@ module BoxOffice
     end
 
     def perform_release_transaction(seats)
-      count = 0
       @db.transaction do
+        released_seats = []
         seats.each do |seat|
           seat.release
-          updated = persist_release(seat)
-          count += updated
+          released_seats << seat if persist_release(seat) == 1
         end
+        raise SeatReleaseError, 'Some seats could not be released' if released_seats.size != seats.size
+
+        released_seats.size
       end
-      count
     end
 
     def ensure_all_available!(event_seats)
