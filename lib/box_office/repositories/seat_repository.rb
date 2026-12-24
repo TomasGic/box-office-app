@@ -11,7 +11,10 @@ module BoxOffice
     def for_event(event_id)
       validate_event_id!(event_id)
       rows = @finder.find_seat_by_event_id(event_id)
-      rows.map { |row| @finder.map_to_event_seat(row) }
+      seats = rows.map { |row| @finder.map_to_event_seat(row) }
+      raise NotFoundError, "No seats found for event id #{event_id}" if seats.empty?
+
+      seats
     end
 
     def hold(event_id:, seat_ids:, token:, until_time:)
