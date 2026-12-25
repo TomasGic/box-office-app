@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative '../event'
-
 module BoxOffice
   # class that queries the database for events and maps the database rows from hashes into Event domain object
   class EventRepository
@@ -10,7 +8,7 @@ module BoxOffice
     end
 
     def all_upcoming(clock)
-      query = 'SELECT * FROM events WHERE starts_at > ? ORDER BY starts_at ASC'
+      query = "#{base_query}WHERE e.starts_at > ? ORDER BY e.starts_at ASC"
       params = [clock.now.iso8601]
       rows = @db.execute(query, params)
       raise NotFoundError, 'No upcoming events found' if rows.empty?
@@ -19,7 +17,7 @@ module BoxOffice
     end
 
     def find(id)
-      query = 'SELECT id, name, starts_at, venue_id FROM events WHERE id = ?'
+      query = "#{base_query}WHERE e.id = ?"
       params = [id]
       rows = @db.execute(query, params)
       raise NotFoundError, 'No events found' if rows.empty?
@@ -33,10 +31,17 @@ module BoxOffice
     def map_to_event(row)
       Event.new(
         id: row.fetch('id'),
-        name: row.fetch('name'),
+        name: row.fetch('event_name'),
         starts_at: row.fetch('starts_at'),
-        venue_id: row.fetch('venue_id')
+        venue: row.fetch('venue_name')
       )
+    end
+
+    def base_query
+      <<~SQL
+        SELECT e.id, e.name AS event_name, e.starts_at, e.venue_id, v.name AS venue_name
+        FROM events e JOIN venues v ON v.id = e.venue_id
+      SQL
     end
   end
 end
