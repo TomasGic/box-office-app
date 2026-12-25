@@ -26,3 +26,9 @@ RSpec/DescribeClass:
 # Multiple expectations can more clearly document examples where a sequence of actions is tested.
 RSpec/MultipleExpectations:
   Max: 4
+
+# Exclude keyword arguments from the checks on number of parameters
+# Reason: Keyword arguments add less complexity than positional arguments and cannot be passed in the wrong order.
+# This makes them relatively safe to use even if the number exceeds the limit.
+RSpec/ParameterLists:
+  CountKeywordArgs: false
