@@ -23,6 +23,8 @@ module BoxOffice
       validate_token!(token)
       validate_until_time!(until_time)
       event_seats = @finder.get_event_seats(event_id: event_id, event_seat_ids: event_seat_ids)
+      raise NotFoundError, "Not every seat is in event #{event_id}" if event_seats.size != event_seat_ids.uniq.size
+
       ensure_all_available!(event_seats)
 
       @db.transaction do
