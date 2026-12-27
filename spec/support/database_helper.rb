@@ -8,7 +8,9 @@ RSpec.shared_context 'with a schema database' do
       database.execute_batch(File.read('db/schema.sql'))
     end
   end
+end
 
+RSpec.shared_context 'with database seed helpers' do
   def insert_venue(name)
     db.execute('INSERT INTO venues (name) VALUES (?);', [name])
   end
@@ -87,5 +89,17 @@ RSpec.shared_context 'with a schema database' do
       );",
       [buyer_email, event, price_cents]
     )
+  end
+
+  def query_seats_status(event_id:, event_seat_ids:)
+    placeholders = Array.new(event_seat_ids.length, '?').join(', ')
+    query = "SELECT status FROM event_seats WHERE event_id = ? AND id in (#{placeholders})"
+    db.execute(query, [event_id, *event_seat_ids])
+  end
+end
+
+RSpec.shared_context 'with a schema and seed database' do
+  let(:db) do
+    BoxOffice::Database.new(':memory:').tap(&:seed)
   end
 end

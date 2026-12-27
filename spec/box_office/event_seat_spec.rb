@@ -1,54 +1,61 @@
 # frozen_string_literal: true
 
 RSpec.describe BoxOffice::EventSeat do
-  let(:event_seat) { described_class.new(id: 7, label: 'Floor A-3', state: 'available') }
+  let(:event_seat) { described_class.new(id: 7, label: 'Floor A-3', state: 'available', price: money) }
+  let(:money) { BoxOffice::Money.new(cents: 2500) }
 
   describe '#initialize' do
     it 'does not allow instantiating an event seat with negative id' do
       expect do
-        described_class.new(id: -7, label: 'Floor A-3', state: 'available')
+        described_class.new(id: -7, label: 'Floor A-3', state: 'available', price: money)
       end.to raise_error(ArgumentError, /ID has to be a positive integer/)
     end
 
     it 'does not allow instantiating an event seat with a string id' do
       expect do
-        described_class.new(id: '7', label: 'Floor A-3', state: 'available')
+        described_class.new(id: '7', label: 'Floor A-3', state: 'available', price: money)
       end.to raise_error(ArgumentError, /ID has to be a positive integer/)
     end
 
     it 'does not allow instantiating an event with an event seat with id of nil' do
       expect do
-        described_class.new(id: nil, label: 'Floor A-3', state: 'available')
+        described_class.new(id: nil, label: 'Floor A-3', state: 'available', price: money)
       end.to raise_error(ArgumentError, /ID cannot be nil/)
     end
 
     it 'does not allow instantiating an event seat with invalid state' do
       expect do
-        described_class.new(id: 7, label: 'Floor A-3', state: 'flying')
+        described_class.new(id: 7, label: 'Floor A-3', state: 'flying', price: money)
       end.to raise_error(ArgumentError, /State has to be one of: available, held, sold. Got: flying./)
     end
 
     it 'does not allow instantiating an event seat with held state and no token' do
       expect do
-        described_class.new(id: 7, label: 'Floor A-3', state: 'held')
+        described_class.new(id: 7, label: 'Floor A-3', state: 'held', price: money)
       end.to raise_error(ArgumentError, /Held seat needs a valid token/)
     end
 
     it 'does not allow instantiating an event seat with held state, valid token, but no until_time' do
       expect do
-        described_class.new(id: 7, label: 'Floor A-3', state: 'held', token: 'abc')
+        described_class.new(id: 7, label: 'Floor A-3', state: 'held', token: 'abc', price: money)
       end.to raise_error(ArgumentError, /Held seat needs a valid hold time/)
     end
 
     it 'does not allow instantiating an event seat with blank label' do
       expect do
-        described_class.new(id: 7, label: '', state: 'available')
+        described_class.new(id: 7, label: '', state: 'available', price: money)
       end.to raise_error(ArgumentError, /Seat label cannot be blank/)
+    end
+
+    it 'does not allow instantiating an event seat with a price that is not an instance of Money' do
+      expect do
+        described_class.new(id: 7, label: 'Floor A-3', state: 'available', price: 2500)
+      end.to raise_error(ArgumentError, /Price has to be an instance of Money/)
     end
 
     it 'normalizes token correctly upon initialization' do
       seat = described_class.new(
-        id: 7, label: 'Floor A-3', state: 'held', token: 123, until_time: Time.utc(2026, 11, 2, 18, 42)
+        id: 7, label: 'Floor A-3', state: 'held', price: money, token: 123, until_time: Time.utc(2026, 11, 2, 18, 42)
       )
 
       expect(seat.token).to eq('123')
@@ -56,13 +63,14 @@ RSpec.describe BoxOffice::EventSeat do
 
     it 'does not allow instantiating an event seat with time as a string' do
       expect do
-        described_class.new(id: 7, label: 'Floor A-3', state: 'held', token: 'abc', until_time: '20:30')
+        described_class.new(id: 7, label: 'Floor A-3', state: 'held', price: money, token: 'abc', until_time: '20:30')
       end.to raise_error(ArgumentError, /Until_time has to be an instance of Time/)
     end
 
     it 'does not allow instantiating an event seat with available state and a hold time' do
       expect do
-        described_class.new(id: 7, label: 'Floor A-3', state: 'available', until_time: Time.utc(2026, 11, 2, 18, 42))
+        described_class.new(id: 7, label: 'Floor A-3', price: money, state: 'available',
+                            until_time: Time.utc(2026, 11, 2, 18, 42))
       end.to raise_error(ArgumentError, /Only held seat can have a hold time/)
     end
   end
@@ -129,7 +137,7 @@ RSpec.describe BoxOffice::EventSeat do
       end
 
       it 'raises InvalidTransition error if called on event seat object with available state' do
-        event_seat_available = described_class.new(id: 7, label: 'Floor A-3', state: 'available')
+        event_seat_available = described_class.new(id: 7, label: 'Floor A-3', state: 'available', price: money)
         expect do
           event_seat_available.sell(token: 'abc')
         end.to raise_error(BoxOffice::InvalidTransitionError, /cannot go from available to sold/)
