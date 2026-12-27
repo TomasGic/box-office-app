@@ -14,17 +14,17 @@ module BoxOffice
       @db.execute(query, [event_id])
     end
 
-    def get_event_seats(event_id:, seat_ids:)
-      placeholders = create_placeholders(seat_ids)
-      query = "#{base_query}WHERE es.event_id = ? AND es.seat_id IN (#{placeholders})"
-      rows = @db.execute(query, [event_id, *seat_ids])
+    def get_event_seats(event_id:, event_seat_ids:)
+      placeholders = create_placeholders(event_seat_ids)
+      query = "#{base_query}WHERE es.event_id = ? AND es.id IN (#{placeholders})"
+      rows = @db.execute(query, [event_id, *event_seat_ids])
       rows.map { |row| map_to_event_seat(row) }
     end
 
-    def get_held_seats(seat_ids:, hold_token:)
-      placeholders = create_placeholders(seat_ids)
-      query = "#{base_query}WHERE es.seat_id IN (#{placeholders}) AND es.status = 'held' AND es.hold_token = ?"
-      rows = @db.execute(query, [*seat_ids, hold_token])
+    def get_held_seats(event_seat_ids:, hold_token:)
+      placeholders = create_placeholders(event_seat_ids)
+      query = "#{base_query}WHERE es.id IN (#{placeholders}) AND es.status = 'held' AND es.hold_token = ?"
+      rows = @db.execute(query, [*event_seat_ids, hold_token])
       rows.map { |row| map_to_event_seat(row) }
     end
 
