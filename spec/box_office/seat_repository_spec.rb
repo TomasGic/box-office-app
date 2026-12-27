@@ -31,7 +31,8 @@ RSpec.describe BoxOffice::SeatRepository do
   describe '#hold' do
     it "changes selected seats' status to 'held' and updates the database" do
       seats.hold(event_id: 1, event_seat_ids: [7, 8], token: 'abc', until_time: BoxOffice::HoldPolicy.expires_at(clock))
-
+      held_seats = [seats.for_event(1)[6], seats.for_event(1)[7]]
+      expect(held_seats).to all(satisfy { |seat| seat.state == 'held' })
       rows = query_seats_status(event_id: 1, event_seat_ids: [7, 8])
       expect(rows).to all(satisfy { |row| row.fetch('status') == 'held' })
     end
@@ -53,6 +54,17 @@ RSpec.describe BoxOffice::SeatRepository do
       # checking that the other two seats are still available
       rows = query_seats_status(event_id: 1, event_seat_ids: [2, 3])
       expect(rows.size).to eq(2)
+      expect(rows).to all(satisfy { |row| row.fetch('status') == 'available' })
+    end
+
+    it 'raises SeatUnavailableError and holds nothing when a seat is taken between a read and the database update' do
+      stale_seats = seat_finder.get_event_seats(event_id: 1, event_seat_ids: [8, 9])
+      seats.hold(event_id: 1, event_seat_ids: [9], token: 'abc', until_time: expires_at)
+      allow(seat_finder).to receive(:get_event_seats).and_return(stale_seats)
+      expect do
+        seats.hold(event_id: 1, event_seat_ids: [8, 9], token: 'xyz', until_time: expires_at)
+      end.to raise_error(BoxOffice::SeatUnavailableError, /Floor A-9 is no longer available/)
+      rows = query_seats_status(event_id: 1, event_seat_ids: [8])
       expect(rows).to all(satisfy { |row| row.fetch('status') == 'available' })
     end
 
