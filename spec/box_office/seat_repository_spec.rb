@@ -31,7 +31,7 @@ RSpec.describe BoxOffice::SeatRepository do
   describe '#hold' do
     it "changes selected seats' status to 'held' and updates the database" do
       seats.hold(event_id: 1, event_seat_ids: [7, 8], token: 'abc', until_time: BoxOffice::HoldPolicy.expires_at(clock))
-      held_seats = [seats.for_event(1)[6], seats.for_event(1)[7]]
+      held_seats = [seats.for_event(1).find { |seat| seat.id == 7 }, seats.for_event(1).find { |seat| seat.id == 8 }]
       expect(held_seats).to all(satisfy { |seat| seat.state == 'held' })
       rows = query_seats_status(event_id: 1, event_seat_ids: [7, 8])
       expect(rows).to all(satisfy { |row| row.fetch('status') == 'held' })
@@ -66,6 +66,13 @@ RSpec.describe BoxOffice::SeatRepository do
       end.to raise_error(BoxOffice::SeatUnavailableError, /Floor A-9 is no longer available/)
       rows = query_seats_status(event_id: 1, event_seat_ids: [8])
       expect(rows).to all(satisfy { |row| row.fetch('status') == 'available' })
+    end
+
+    it 'raises NotFoundError when some event seat ids are not found in the database' do
+      expect do
+        seats.hold(event_id: 1, event_seat_ids: [9, 99], token: 'abc', until_time: expires_at)
+      end.to raise_error(BoxOffice::NotFoundError, /Not every seat is in event/)
+      expect(seats.for_event(1).find { |seat| seat.id == 9 }.state).to eq('available')
     end
 
     it 'raises ArgumentError if token is nil' do
