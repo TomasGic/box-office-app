@@ -11,8 +11,6 @@ module BoxOffice
       query = "#{base_query}WHERE e.starts_at > ? ORDER BY e.starts_at ASC"
       params = [clock.now.iso8601]
       rows = @db.execute(query, params)
-      raise NotFoundError, 'No upcoming events found' if rows.empty?
-
       rows.map { |row| map_to_event(row) }
     end
 
