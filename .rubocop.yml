@@ -30,5 +30,5 @@ RSpec/MultipleExpectations:
 # Exclude keyword arguments from the checks on number of parameters
 # Reason: Keyword arguments add less complexity than positional arguments and cannot be passed in the wrong order.
 # This makes them relatively safe to use even if the number exceeds the limit.
-RSpec/ParameterLists:
+Metrics/ParameterLists:
   CountKeywordArgs: false
