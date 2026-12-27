@@ -103,6 +103,7 @@ module BoxOffice
 
       params = [event_seat.token, event_seat.until_time.iso8601, event_seat.id]
       @db.execute(query, params)
+      raise SeatUnavailableError, "Seat #{event_seat.label} is no longer available" unless @db.changes == 1
     end
 
     def persist_release(event_seat)
