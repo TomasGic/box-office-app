@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'sqlite3'
+require_relative '../../lib/box_office/database'
 
 RSpec.shared_context 'with a schema database' do
   let(:db) do
@@ -100,10 +101,6 @@ end
 
 RSpec.shared_context 'with a schema and seed database' do
   let(:db) do
-    SQLite3::Database.new(':memory:').tap do |database|
-      database.execute_batch(File.read('db/schema.sql'))
-      database.execute_batch(File.read('db/seed.sql'))
-      database.results_as_hash = true
-    end
+    BoxOffice::Database.new(':memory:').tap(&:seed)
   end
 end
