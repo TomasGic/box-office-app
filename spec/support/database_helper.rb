@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require 'sqlite3'
-require_relative '../../lib/box_office/database'
 
 RSpec.shared_context 'with a schema database' do
   let(:db) do
