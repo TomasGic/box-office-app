@@ -18,6 +18,11 @@ RSpec.describe BoxOffice::EventRepository do
       expect(result.size).to eq(3)
       expect(result.first.name).to eq('Soonest Event')
     end
+
+    it 'returns an empty array when no upcoming events are found' do
+      clock = BoxOffice::FakeClock.new(Time.utc(2100, 12, 20, 20, 0))
+      expect(events.all_upcoming(clock)).to eq([])
+    end
   end
 
   describe '#find' do
