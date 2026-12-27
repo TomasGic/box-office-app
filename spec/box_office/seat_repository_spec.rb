@@ -6,6 +6,7 @@ RSpec.describe BoxOffice::SeatRepository do
   let(:seat_finder) { BoxOffice::SeatFinder.new(db) }
   let(:seats) { described_class.new(db: db, finder: seat_finder) }
   let(:clock) { BoxOffice::FakeClock.new(Time.utc(2026, 11, 2, 18, 0, 0)) }
+  let(:expires_at) { BoxOffice::HoldPolicy.expires_at(clock) }
 
   describe '#for_event' do
     it 'finds 82 seats available for event Spanish Flamenco Evening' do
@@ -32,6 +33,14 @@ RSpec.describe BoxOffice::SeatRepository do
       seats.hold(event_id: 1, event_seat_ids: [7, 8], token: 'abc', until_time: BoxOffice::HoldPolicy.expires_at(clock))
 
       rows = query_seats_status(event_id: 1, event_seat_ids: [7, 8])
+      expect(rows).to all(satisfy { |row| row.fetch('status') == 'held' })
+    end
+
+    it 'holds a seat that for_event returned, for the event 2' do
+      seat = seats.for_event(2).first
+      seats.hold(event_id: 2, event_seat_ids: [seat.id], token: 'abc', until_time: expires_at)
+      expect(seats.for_event(2).first.state).to eq('held')
+      rows = query_seats_status(event_id: 2, event_seat_ids: [seat.id])
       expect(rows).to all(satisfy { |row| row.fetch('status') == 'held' })
     end
 
