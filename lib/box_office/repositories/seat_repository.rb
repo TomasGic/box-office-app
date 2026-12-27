@@ -17,12 +17,12 @@ module BoxOffice
       seats
     end
 
-    def hold(event_id:, seat_ids:, token:, until_time:)
+    def hold(event_id:, event_seat_ids:, token:, until_time:)
       validate_event_id!(event_id)
-      validate_seat_ids!(seat_ids)
+      validate_seat_ids!(event_seat_ids)
       validate_token!(token)
       validate_until_time!(until_time)
-      event_seats = @finder.get_event_seats(event_id: event_id, seat_ids: seat_ids)
+      event_seats = @finder.get_event_seats(event_id: event_id, event_seat_ids: event_seat_ids)
       ensure_all_available!(event_seats)
 
       @db.transaction do
@@ -33,7 +33,7 @@ module BoxOffice
     def release(ids:, token:)
       validate_seat_ids!(ids)
       validate_token!(token)
-      held_seats = @finder.get_held_seats(seat_ids: ids, hold_token: token)
+      held_seats = @finder.get_held_seats(event_seat_ids: ids, hold_token: token)
       return 0 if held_seats.empty?
 
       perform_release_transaction(held_seats)
